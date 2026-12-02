@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1000" font-family="-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5F6368"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="1000" fill="#FFFFFF"/>
+
+  <text x="560" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#202124">解码器：因果掩码自注意力 ＋ 交叉注意力</text>
+  <text x="560" y="62" text-anchor="middle" font-size="13" fill="#5F6368">训练时一次并行算所有位置（掩码防「偷看未来」）；推理时自回归，逐 token 生成</text>
+
+  <!-- ===== left top: causal mask matrix ===== -->
+  <text x="208" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#202124">因果掩码矩阵（L=6）</text>
+
+  <!-- grid cells: row i (query), col j (key), allowed if j<=i -->
+  <!-- row 0 -->
+  <rect x="100" y="120" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="120" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="172" y="120" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="208" y="120" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="244" y="120" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="280" y="120" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <!-- row 1 -->
+  <rect x="100" y="156" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="156" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="172" y="156" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="208" y="156" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="244" y="156" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="280" y="156" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <!-- row 2 -->
+  <rect x="100" y="192" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="192" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="172" y="192" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="208" y="192" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="244" y="192" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="280" y="192" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <!-- row 3 -->
+  <rect x="100" y="228" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="228" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="172" y="228" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="208" y="228" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="244" y="228" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <rect x="280" y="228" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <!-- row 4 -->
+  <rect x="100" y="264" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="264" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="172" y="264" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="208" y="264" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="244" y="264" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="280" y="264" width="36" height="36" fill="#F5F6F7" stroke="#E3E5E8"/>
+  <!-- row 5 -->
+  <rect x="100" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="136" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="172" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="208" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="244" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+  <rect x="280" y="300" width="36" height="36" fill="#C7DBFA" stroke="#7FA8E8"/>
+
+  <!-- row labels (query) -->
+  <text x="92" y="143" text-anchor="end" font-size="12.5" fill="#444746">&lt;s&gt;</text>
+  <text x="92" y="179" text-anchor="end" font-size="12.5" fill="#444746">我</text>
+  <text x="92" y="215" text-anchor="end" font-size="12.5" fill="#444746">喜</text>
+  <text x="92" y="251" text-anchor="end" font-size="12.5" fill="#444746">欢</text>
+  <text x="92" y="287" text-anchor="end" font-size="12.5" fill="#444746">NLP</text>
+  <text x="92" y="323" text-anchor="end" font-size="12.5" fill="#444746">&lt;/s&gt;</text>
+  <!-- col labels (key) -->
+  <text x="118" y="352" text-anchor="middle" font-size="11" fill="#80868B">&lt;s&gt;</text>
+  <text x="154" y="352" text-anchor="middle" font-size="11" fill="#80868B">我</text>
+  <text x="190" y="352" text-anchor="middle" font-size="11" fill="#80868B">喜</text>
+  <text x="226" y="352" text-anchor="middle" font-size="11" fill="#80868B">欢</text>
+  <text x="262" y="352" text-anchor="middle" font-size="11" fill="#80868B">NLP</text>
+  <text x="298" y="352" text-anchor="middle" font-size="11" fill="#80868B">&lt;/s&gt;</text>
+
+  <text x="208" y="378" text-anchor="middle" font-size="12" fill="#5F6368">Key（被看的位置）→</text>
+  <text transform="rotate(-90 56 238)" x="56" y="238" text-anchor="middle" font-size="12" fill="#5F6368">Query（当前解码位置）→</text>
+  <text x="208" y="400" text-anchor="middle" font-size="11.5" fill="#80868B">第 i 行 = 位置 i 能看到的位置（蓝=允许，灰=−∞）</text>
+
+  <!-- ===== left bottom: train vs infer notes ===== -->
+  <rect x="60" y="540" width="420" height="250" rx="12" fill="#FFFDF5" stroke="#EAD9A0" stroke-width="1.4"/>
+  <text x="80" y="570" font-size="14.5" font-weight="700" fill="#202124">训练 vs 推理</text>
+  <text x="80" y="596" font-size="12.3" fill="#444746">· 训练用 teacher forcing：把正确答案右移一位</text>
+  <text x="80" y="620" font-size="12.3" fill="#444746">　 作为解码器输入，所有位置并行计算损失</text>
+  <text x="80" y="644" font-size="12.3" fill="#444746">· 掩码保证位置 i 只能看到 &lt; i 的目标词</text>
+  <text x="80" y="668" font-size="12.3" fill="#444746">· 推理自回归：生成一个 → 拼回输入 → 再生成</text>
+  <text x="80" y="692" font-size="12.3" fill="#444746">· KV Cache 缓存历史各层的 K/V，每步只算新位置</text>
+  <text x="80" y="716" font-size="12.3" fill="#444746">· 从 &lt;s&gt; 开始，直到输出 &lt;/s&gt; 停止</text>
+  <text x="80" y="740" font-size="12.3" fill="#444746">· 采样策略：greedy / beam search / top-p 采样</text>
+
+  <!-- ===== middle: encoder memory ===== -->
+  <rect x="140" y="412" width="330" height="80" rx="10" fill="#EEF3FB" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="305" y="444" text-anchor="middle" font-size="13.5" fill="#202124">编码器最终输出（源序列记忆）</text>
+  <text x="305" y="466" text-anchor="middle" font-size="11" fill="#5F6368">形状 (B, L_s, d)，L_s 是源序列长度</text>
+  <line x1="470" y1="452" x2="614" y2="452" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="548" y="442" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A56B8">K, V</text>
+
+  <!-- ===== right column: decoder flow ===== -->
+  <rect x="600" y="196" width="420" height="560" rx="14" fill="#F8F9FA" fill-opacity="0.65" stroke="#9AA0A6" stroke-width="1.4" stroke-dasharray="8 6"/>
+  <text x="588" y="232" text-anchor="end" font-size="17" font-weight="700" fill="#5F6368">× N</text>
+
+  <rect x="620" y="120" width="380" height="64" rx="10" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="810" y="146" text-anchor="middle" font-size="13.5" fill="#202124">解码器输入（右移一位）</text>
+  <text x="810" y="166" text-anchor="middle" font-size="11" fill="#8A6800">「&lt;s&gt; 我 喜 欢」→ (B, L_t, d)</text>
+
+  <line x1="810" y1="184" x2="810" y2="210" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="214" width="380" height="76" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.6"/>
+  <text x="810" y="242" text-anchor="middle" font-size="14" fill="#202124">掩码多头自注意力</text>
+  <text x="810" y="262" text-anchor="middle" font-size="11" fill="#1A56B8">每个位置只看自己和左边（因果掩码）</text>
+  <text x="810" y="280" text-anchor="middle" font-size="10.5" fill="#1A56B8">输出 (B, L_t, d)</text>
+
+  <line x1="810" y1="290" x2="810" y2="314" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="318" width="380" height="48" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="810" y="347" text-anchor="middle" font-size="13" fill="#202124">Add &amp; Norm</text>
+
+  <line x1="810" y1="366" x2="810" y2="390" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="824" y="382" font-size="13" font-weight="700" fill="#1A56B8">Q</text>
+
+  <rect x="620" y="394" width="380" height="92" rx="10" fill="#D6E5FB" stroke="#1A56B8" stroke-width="1.8"/>
+  <text x="810" y="422" text-anchor="middle" font-size="14" fill="#202124">多头交叉注意力 Cross-Attention</text>
+  <text x="810" y="444" text-anchor="middle" font-size="11" fill="#1A56B8">Q ← 解码器当前序列</text>
+  <text x="810" y="462" text-anchor="middle" font-size="11" fill="#1A56B8">K, V ← 编码器输出（源序列记忆）</text>
+  <text x="810" y="479" text-anchor="middle" font-size="10.5" fill="#123E7E">注意力矩阵 L_t×L_s：对源序列每个位置分配权重</text>
+
+  <line x1="810" y1="486" x2="810" y2="510" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="514" width="380" height="48" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="810" y="543" text-anchor="middle" font-size="13" fill="#202124">Add &amp; Norm</text>
+
+  <line x1="810" y1="562" x2="810" y2="586" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="590" width="380" height="76" rx="10" fill="#E4F3E8" stroke="#3BA55D" stroke-width="1.6"/>
+  <text x="810" y="618" text-anchor="middle" font-size="14" fill="#202124">前馈网络 FFN</text>
+  <text x="810" y="638" text-anchor="middle" font-size="11" fill="#1E7A3C">逐位置两层 MLP（d → 4d → d）</text>
+  <text x="810" y="656" text-anchor="middle" font-size="10.5" fill="#1E7A3C">输出 (B, L_t, d)</text>
+
+  <line x1="810" y1="666" x2="810" y2="690" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="694" width="380" height="48" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="810" y="723" text-anchor="middle" font-size="13" fill="#202124">Add &amp; Norm</text>
+
+  <line x1="810" y1="742" x2="810" y2="766" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="620" y="770" width="380" height="76" rx="10" fill="#FBE5E3" stroke="#E05A4E" stroke-width="1.6"/>
+  <text x="810" y="798" text-anchor="middle" font-size="14" fill="#202124">Linear → Softmax</text>
+  <text x="810" y="818" text-anchor="middle" font-size="11" fill="#A03529">映射到词表（V 维）后逐位置归一化</text>
+  <text x="810" y="836" text-anchor="middle" font-size="10.5" fill="#A03529">输出 (B, L_t, V) 概率</text>
+
+  <line x1="810" y1="846" x2="810" y2="872" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <text x="810" y="898" text-anchor="middle" font-size="14.5" font-weight="700" fill="#E05A4E">最后一个位置 = 下一个 token 的概率分布</text>
+  <text x="810" y="920" text-anchor="middle" font-size="12" fill="#5F6368">例：P(「I」| &lt;s&gt;) 最大 → 采样 / 取最大作为输出，拼回输入继续生成</text>
+</svg>

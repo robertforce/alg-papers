@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 520" font-family="-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5F6368"/>
+    </marker>
+    <marker id="arrGray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9AA0A6"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="520" fill="#FFFFFF"/>
+
+  <text x="540" y="38" text-anchor="middle" font-size="21" font-weight="700" fill="#202124">一层编码器的数据流与张量形状（B=batch，L=句长，d=d_model=512）</text>
+  <text x="540" y="62" text-anchor="middle" font-size="13" fill="#5F6368">注意力负责「跨位置混合信息」，FFN 负责「逐位置非线性变换」，残差 + 归一化保证深层可训练</text>
+
+  <!-- ===== row 1 ===== -->
+  <rect x="30" y="210" width="140" height="70" rx="10" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="100" y="240" text-anchor="middle" font-size="13.5" fill="#202124">输入 tokens</text>
+  <text x="100" y="260" text-anchor="middle" font-size="10.5" fill="#8A6800">「我 爱 NLP」(B, L)</text>
+
+  <line x1="170" y1="245" x2="206" y2="245" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="210" y="210" width="160" height="70" rx="10" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="290" y="240" text-anchor="middle" font-size="13.5" fill="#202124">Embedding 查表</text>
+  <text x="290" y="260" text-anchor="middle" font-size="10.5" fill="#8A6800">× √d → (B, L, d)</text>
+
+  <line x1="370" y1="245" x2="390" y2="245" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <circle cx="410" cy="245" r="16" fill="#FFFFFF" stroke="#5F6368" stroke-width="1.6"/>
+  <text x="410" y="251" text-anchor="middle" font-size="16" fill="#202124">+</text>
+  <text x="410" y="300" text-anchor="middle" font-size="11" fill="#80868B">＋ 位置编码 (B, L, d)</text>
+
+  <line x1="426" y1="245" x2="446" y2="245" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="450" y="210" width="170" height="70" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.6"/>
+  <text x="535" y="240" text-anchor="middle" font-size="13.5" fill="#202124">多头自注意力</text>
+  <text x="535" y="260" text-anchor="middle" font-size="10.5" fill="#1A56B8">跨位置混合 → 仍 (B, L, d)</text>
+
+  <line x1="620" y1="245" x2="656" y2="245" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="660" y="210" width="130" height="70" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="725" y="240" text-anchor="middle" font-size="13" fill="#202124">Add &amp; Norm</text>
+  <text x="725" y="260" text-anchor="middle" font-size="10.5" fill="#6B3FA8">残差 + LN</text>
+
+  <!-- wrap down to FFN -->
+  <path d="M 790 245 L 830 245 L 830 385 L 824 385" fill="none" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- ===== row 2 (right to left) ===== -->
+  <rect x="640" y="350" width="180" height="70" rx="10" fill="#E4F3E8" stroke="#3BA55D" stroke-width="1.6"/>
+  <text x="730" y="380" text-anchor="middle" font-size="13.5" fill="#202124">前馈网络 FFN</text>
+  <text x="730" y="400" text-anchor="middle" font-size="10.5" fill="#1E7A3C">d → 4d → d（逐位置）</text>
+
+  <line x1="640" y1="385" x2="616" y2="385" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="482" y="350" width="130" height="70" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="547" y="380" text-anchor="middle" font-size="13" fill="#202124">Add &amp; Norm</text>
+  <text x="547" y="400" text-anchor="middle" font-size="10.5" fill="#6B3FA8">残差 + LN</text>
+
+  <line x1="482" y1="385" x2="458" y2="385" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="294" y="350" width="160" height="70" rx="10" fill="#FBE5E3" stroke="#E05A4E" stroke-width="1.6"/>
+  <text x="374" y="380" text-anchor="middle" font-size="13.5" fill="#202124">输出 (B, L, d)</text>
+  <text x="374" y="400" text-anchor="middle" font-size="10.5" fill="#A03529">送入下一层 / 解码器</text>
+
+  <!-- ===== residuals ===== -->
+  <path d="M 438 245 L 438 185 Q 438 170 455 170 L 708 170 Q 725 170 725 187 L 725 206" fill="none" stroke="#9AA0A6" stroke-width="1.4" marker-end="url(#arrGray)"/>
+  <circle cx="438" cy="245" r="3" fill="#9AA0A6"/>
+  <text x="585" y="163" text-anchor="middle" font-size="11" fill="#9AA0A6">残差连接</text>
+
+  <path d="M 830 310 L 830 316 Q 830 332 814 332 L 563 332 Q 547 332 547 346 L 547 346" fill="none" stroke="#9AA0A6" stroke-width="1.4" marker-end="url(#arrGray)"/>
+  <circle cx="830" cy="310" r="3" fill="#9AA0A6"/>
+  <text x="690" y="325" text-anchor="middle" font-size="11" fill="#9AA0A6">残差连接</text>
+
+  <!-- ===== bottom card ===== -->
+  <rect x="30" y="440" width="1020" height="56" rx="10" fill="#F8F9FA" stroke="#DADCE0" stroke-width="1.3"/>
+  <text x="50" y="463" font-size="12.5" fill="#444746">形状速记：整层「(B, L, d) 进、(B, L, d) 出」—— L 和 B 全程不变，变化只发生在特征维内部（FFN 中间层放大到 4d 再压回）。</text>
+  <text x="50" y="484" font-size="12.5" fill="#444746">单层可学习参数 ≈ 12·d² ：注意力 4d²（Wq/Wk/Wv/Wᴼ）+ FFN 8d²（d×4d 与 4d×d 两个矩阵）。N 层堆叠即 ≈ 12·N·d²。</text>
+</svg>

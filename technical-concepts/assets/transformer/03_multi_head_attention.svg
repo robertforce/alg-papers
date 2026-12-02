@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 800" font-family="-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5F6368"/>
+    </marker>
+    <marker id="arrQ" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E07A00"/>
+    </marker>
+    <marker id="arrK" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3B78E7"/>
+    </marker>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3BA55D"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1160" height="800" fill="#FFFFFF"/>
+
+  <text x="580" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#202124">多头注意力 Multi-Head Attention：h 个头并行，各自看到不同的子空间</text>
+  <text x="580" y="62" text-anchor="middle" font-size="13" fill="#5F6368">每个头独立线性投影 → 独立做注意力 → 拼接 → 融合投影（d_model = h·dₖ，原论文 h=8、dₖ=64、dᵥ=64）</text>
+
+  <!-- ===== inputs (left) ===== -->
+  <rect x="24" y="596" width="90" height="40" rx="8" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="69" y="622" text-anchor="middle" font-size="15" font-weight="700" fill="#202124">Q</text>
+  <rect x="24" y="650" width="90" height="40" rx="8" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="69" y="676" text-anchor="middle" font-size="15" font-weight="700" fill="#202124">K</text>
+  <rect x="24" y="704" width="90" height="40" rx="8" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="69" y="730" text-anchor="middle" font-size="15" font-weight="700" fill="#202124">V</text>
+
+  <!-- buses -->
+  <line x1="114" y1="616" x2="1000" y2="616" stroke="#E07A00" stroke-width="1.6"/>
+  <line x1="114" y1="670" x2="1040" y2="670" stroke="#3B78E7" stroke-width="1.6"/>
+  <line x1="114" y1="724" x2="1080" y2="724" stroke="#3BA55D" stroke-width="1.6"/>
+
+  <!-- ===== column 1 (c=260) ===== -->
+  <line x1="220" y1="616" x2="220" y2="540" stroke="#E07A00" stroke-width="1.6" marker-end="url(#arrQ)"/>
+  <line x1="260" y1="670" x2="260" y2="540" stroke="#3B78E7" stroke-width="1.6" marker-end="url(#arrK)"/>
+  <line x1="300" y1="724" x2="300" y2="540" stroke="#3BA55D" stroke-width="1.6" marker-end="url(#arrV)"/>
+  <rect x="165" y="470" width="190" height="64" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="260" y="496" text-anchor="middle" font-size="13.5" fill="#202124">三组线性投影</text>
+  <text x="260" y="516" text-anchor="middle" font-size="11" fill="#6B3FA8">头 1 独有的 Wq、Wk、Wv</text>
+  <line x1="260" y1="470" x2="260" y2="420" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="260" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#202124">头 1</text>
+  <rect x="165" y="340" width="190" height="76" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.5"/>
+  <text x="260" y="368" text-anchor="middle" font-size="13.5" fill="#202124">缩放点积注意力</text>
+  <text x="260" y="388" text-anchor="middle" font-size="10.5" fill="#1A56B8">在自己的子空间中</text>
+  <text x="260" y="404" text-anchor="middle" font-size="10.5" fill="#1A56B8">独立算一遍注意力</text>
+  <line x1="260" y1="340" x2="260" y2="302" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- ===== column 2 (c=520) ===== -->
+  <line x1="480" y1="616" x2="480" y2="540" stroke="#E07A00" stroke-width="1.6" marker-end="url(#arrQ)"/>
+  <line x1="520" y1="670" x2="520" y2="540" stroke="#3B78E7" stroke-width="1.6" marker-end="url(#arrK)"/>
+  <line x1="560" y1="724" x2="560" y2="540" stroke="#3BA55D" stroke-width="1.6" marker-end="url(#arrV)"/>
+  <rect x="425" y="470" width="190" height="64" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="520" y="496" text-anchor="middle" font-size="13.5" fill="#202124">三组线性投影</text>
+  <text x="520" y="516" text-anchor="middle" font-size="11" fill="#6B3FA8">头 2 独有的 Wq、Wk、Wv</text>
+  <line x1="520" y1="470" x2="520" y2="420" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="520" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#202124">头 2</text>
+  <rect x="425" y="340" width="190" height="76" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.5"/>
+  <text x="520" y="368" text-anchor="middle" font-size="13.5" fill="#202124">缩放点积注意力</text>
+  <text x="520" y="388" text-anchor="middle" font-size="10.5" fill="#1A56B8">在自己的子空间中</text>
+  <text x="520" y="404" text-anchor="middle" font-size="10.5" fill="#1A56B8">独立算一遍注意力</text>
+  <line x1="520" y1="340" x2="520" y2="302" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- ellipsis between col2 and col3 -->
+  <text x="650" y="388" text-anchor="middle" font-size="26" font-weight="700" fill="#9AA0A6">⋯</text>
+
+  <!-- ===== column 3 (c=780, head h-1) ===== -->
+  <line x1="740" y1="616" x2="740" y2="540" stroke="#E07A00" stroke-width="1.6" marker-end="url(#arrQ)"/>
+  <line x1="780" y1="670" x2="780" y2="540" stroke="#3B78E7" stroke-width="1.6" marker-end="url(#arrK)"/>
+  <line x1="820" y1="724" x2="820" y2="540" stroke="#3BA55D" stroke-width="1.6" marker-end="url(#arrV)"/>
+  <rect x="685" y="470" width="190" height="64" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="780" y="496" text-anchor="middle" font-size="13.5" fill="#202124">三组线性投影</text>
+  <text x="780" y="516" text-anchor="middle" font-size="11" fill="#6B3FA8">头 h−1 独有的 Wq、Wk、Wv</text>
+  <line x1="780" y1="470" x2="780" y2="420" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="780" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#202124">头 h−1</text>
+  <rect x="685" y="340" width="190" height="76" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.5"/>
+  <text x="780" y="368" text-anchor="middle" font-size="13.5" fill="#202124">缩放点积注意力</text>
+  <text x="780" y="388" text-anchor="middle" font-size="10.5" fill="#1A56B8">在自己的子空间中</text>
+  <text x="780" y="404" text-anchor="middle" font-size="10.5" fill="#1A56B8">独立算一遍注意力</text>
+  <line x1="780" y1="340" x2="780" y2="302" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- ===== column 4 (c=1040, head h) ===== -->
+  <line x1="1000" y1="616" x2="1000" y2="540" stroke="#E07A00" stroke-width="1.6" marker-end="url(#arrQ)"/>
+  <line x1="1040" y1="670" x2="1040" y2="540" stroke="#3B78E7" stroke-width="1.6" marker-end="url(#arrK)"/>
+  <line x1="1080" y1="724" x2="1080" y2="540" stroke="#3BA55D" stroke-width="1.6" marker-end="url(#arrV)"/>
+  <rect x="945" y="470" width="190" height="64" rx="10" fill="#F1E7FB" stroke="#9A5BE0" stroke-width="1.5"/>
+  <text x="1040" y="496" text-anchor="middle" font-size="13.5" fill="#202124">三组线性投影</text>
+  <text x="1040" y="516" text-anchor="middle" font-size="11" fill="#6B3FA8">头 h 独有的 Wq、Wk、Wv</text>
+  <line x1="1040" y1="470" x2="1040" y2="420" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1040" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#202124">头 h</text>
+  <rect x="945" y="340" width="190" height="76" rx="10" fill="#E3EDFD" stroke="#3B78E7" stroke-width="1.5"/>
+  <text x="1040" y="368" text-anchor="middle" font-size="13.5" fill="#202124">缩放点积注意力</text>
+  <text x="1040" y="388" text-anchor="middle" font-size="10.5" fill="#1A56B8">在自己的子空间中</text>
+  <text x="1040" y="404" text-anchor="middle" font-size="10.5" fill="#1A56B8">独立算一遍注意力</text>
+  <line x1="1040" y1="340" x2="1040" y2="302" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- ===== concat ===== -->
+  <rect x="165" y="250" width="970" height="48" rx="10" fill="#FDF3D7" stroke="#E8A200" stroke-width="1.6"/>
+  <text x="650" y="279" text-anchor="middle" font-size="13.5" fill="#202124">Concat：h 个头各 L×dᵥ 的输出沿特征维拼接 → L×(h·dᵥ)</text>
+
+  <!-- ===== final linear ===== -->
+  <line x1="650" y1="250" x2="650" y2="210" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <rect x="500" y="150" width="300" height="56" rx="10" fill="#E4F3E8" stroke="#3BA55D" stroke-width="1.6"/>
+  <text x="650" y="174" text-anchor="middle" font-size="14" fill="#202124">Linear (Wᴼ) 输出融合投影</text>
+  <text x="650" y="193" text-anchor="middle" font-size="11" fill="#1E7A3C">h·dᵥ → d_model，混合各头学到的不同模式</text>
+
+  <line x1="650" y1="150" x2="650" y2="122" stroke="#5F6368" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="650" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#202124">输出 (B, L, d_model)</text>
+
+  <text x="580" y="782" text-anchor="middle" font-size="12" fill="#5F6368">每个头的参数互不共享；h 越大能表达的模式越多、但每个头维度 dₖ=d_model/h 变小。原论文 base 配置：h=8，dₖ=64。多头注意力每层参数量 4·d_model²。</text>
+</svg>

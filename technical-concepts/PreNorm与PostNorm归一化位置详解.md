@@ -123,6 +123,8 @@ $$
 
 因此 Pre-Norm 不等于 RMSNorm，Post-Norm 也不等于 LayerNorm。它们可以按架构需求组合。
 
+两种 Norm 公式的完整计算原理、反向传播差异与在 Pre-Norm 中的选型对比，详见 [LayerNorm与RMSNorm计算原理详解](./LayerNorm与RMSNorm计算原理详解.md)。
+
 ## 4. 一个简单前向计算例子
 
 为只观察位置差异，设：
@@ -261,7 +263,7 @@ $$
 - 后续层有时表现得更像小幅修正；
 - 深度增加未必自动转化为等比例的有效表征增益。
 
-应把这些看作可能出现的现象，而不是断言“Pre-Norm 后面的层都无用”。常见应对方式包括最终 Norm、残差缩放、合适的初始化，以及宽度/深度相关的参数化。
+应把这些看作可能出现的现象，而不是断言“Pre-Norm 后面的层都无用”。常见应对方式包括最终 Norm、残差缩放、合适的初始化，以及宽度/深度相关的参数化。这一增长为何可控、以及它对反向传播的影响，见第 9、10 节的深入分析。
 
 ## 8. 残差缩放如何与 Pre-Norm 配合？
 
@@ -290,7 +292,184 @@ $$
 
 [OneTrans-V2 原文](../../OneTransV2.2609.28589v1.pdf) §4.3 的 TransBlock 使用 pre-norm 布局、RMSNorm，以及该形式的分支残差乘数。其完整稳定化方案还包括 QKNorm、门控注意力和参数化/优化器设计，不能把效果全部归因于 Pre-Norm。
 
-## 9. 哪一种更好？
+## 9. 深入：残差流的尺度增长为什么可控
+
+第 7 节说明主干尺度可能随深度增长，这一节解释为什么 Pre-Norm 仍能稳定工作：**所有计算消费者都只通过 Norm 读取残差流，流本身的绝对尺度不进入任何可学习计算。**
+
+### 9.1 增长到底有多快
+
+以单一残差分支记号（每块的 Attention、FFN 各算一个分支）：
+
+$$
+x_{l+1}=x_l+F_l(\mathcal N_l(x_l)),\qquad \Delta_l:=F_l(\mathcal N_l(x_l))
+$$
+
+标准初始化时刻有三个量级事实：
+
+1. **归一化输出范数被钉死**：$\|\mathcal N_l(x_l)\|=\sqrt D$（逐元素零均值、单位方差，$\gamma=\mathbf 1$ 时），与层号无关；
+2. **分支写入有界**：$\|\Delta_l\|=\Theta(\sqrt D)$（分支内各线性层谱范数 $O(1)$，输出逐元素 $O(1)$）；
+3. **残差流是求和结构**：
+
+$$
+x_L=x_0+\sum_{l}\Delta_l
+$$
+
+若各 $\Delta_l$ 方向近似随机（与流近似正交累加），则 $\|x_l\|^2\approx\|x_0\|^2+\sum_{k<l}\|\Delta_k\|^2$，即 $\|x_l\|\approx\sqrt{l+1}\cdot\sqrt D$；最坏情形（写入与流完全对齐）由三角不等式给出线性上界 $\|x_l\|\le\|x_0\|+\sum_k\|\Delta_k\|=O(l\sqrt D)$。无论哪种，都是**多项式的加性累加，结构上不存在乘性放大**——深度只能"累加"，不能"放大"。
+
+训练后的真实模型中，由于权重学出与残差流对齐的放大方向，增长常表现为**温和的指数**：对 GPT2-XL 的实测约为每层 $1.045$ 倍（见文末参考的 LessWrong 测量），数十层累计也只有数倍。增长率由学到的权重尺度决定，而不是由 Pre-Norm 结构本身决定。
+
+### 9.2 读入端 Norm 的三重防御
+
+"输出爆炸"的担忧本质是：$\|x_l\|$ 变大后，会不会把下游计算一起放大？Pre-Norm 的答案是把"读"和"写"都钉死：
+
+1. **读入端：尺度不变防火墙。**归一化对正尺度不变：
+
+$$
+\mathcal N(\alpha x)=\mathcal N(x)\quad(\alpha>0)
+$$
+
+分支（Attention、FFN）和标准设计中的最终输出头，都只通过 $\mathcal N$ 读取残差流。因此无论 $\|x_l\|$ 涨到多少，**分支实际看到的输入范数恒为 $\sqrt D$**，流尺度的放大无法传递进任何可学习计算。流尺度只存在于"残差流的坐标系内部"，对每个消费者不可见。
+
+2. **写入端：有界增量。**分支输出 $\Delta_l=F_l(\mathcal N_l(x_l))$ 的输入被 Norm 钉死，输出范数于是也是 $\Theta(\sqrt D)$，与 $\|x_l\|$ 无关。每层对流的修改是加法而非乘法。
+
+3. **封口：最终 Norm。**若没有最终 Norm，输出头直接读 $x_L$，logits 会继承 $\|x_L\|$ 的尺度，那才是真正的输出爆炸。标准 Pre-Norm 设计（如 GPT-2 的 `ln_f`）在预测头前放最终 Norm，恰好把这个口子封上。
+
+一句话：**残差流的尺度增长被限制为一个"只有残差流自己知道"的坐标漂移；读入防火墙、写入端有界、最终 Norm 封口，三者合起来使增长无害。**
+
+### 9.3 防御不到的部分
+
+这套机制有明确的边界：
+
+- **相对贡献递减**：$\|\Delta_l\|/\|x_l\|\approx 1/\sqrt l\to 0$，越靠后的层相对流的比例越小，行为趋近小幅修正甚至恒等。有实证工作报道深度 Pre-Norm 模型中相当比例的层接近可移除；[The Curse of Depth](https://arxiv.org/abs/2502.05795) 将其归因为 Pre-LN 的系统性问题，并提出 LayerNorm Scaling 修复。
+- **数值精度**：大范数主干上累加小更新，低精度格式（如 FP16）可能把更新舍入掉；这是残差缩放、更高精度残差等设计的动机之一。
+- **权重驱动的增长**：训练后的温和指数增长说明"写入有界"只对固定权重成立；权重自身学成放大器时，注意力 logit 的增长需要 QKNorm 这类专门机制（见第 12 节），与流尺度不变性正交。
+- **零空间丢弃**：Norm 的反向投影会去掉全 1 方向与自身方向（见第 10.2 节），这些方向的信息在分支内不可见（只经恒等路径通过）。
+
+## 10. 深入：深度 $L$ 的 Pre-LN 各层参数梯度量级
+
+目标：说明初始化时刻，Pre-LN 每一层参数的梯度范数量级是多少、怎么算。结论先行：
+
+$$
+\boxed{\ \left\|\frac{\partial \mathcal L}{\partial W_l}\right\|_F=\Theta(\sqrt D)\cdot\Theta(\|g_L\|)\quad\text{与层号 } l \text{ 和总深度 } L \text{ 无关}\ }
+$$
+
+其中 $g_l:=\partial\mathcal L/\partial x_l$ 为残差流梯度（$\|g_L\|$ 由损失与输出头决定，视为给定常数），$D$ 为隐层宽度。直观原因：**参数梯度 = 流梯度与该层输入的外积**；恒等路径使流梯度逐层无损，Norm 使输入范数恒为 $\sqrt D$，两个因子都不随深度变化。
+
+以下为推导。假设：逐 token 分析；$\gamma=\mathbf 1$、$\epsilon\to 0$；标准初始化（分支内线性层谱范数 $O(1)$、分支输出逐元素 $O(1)$）；结论为初始化时刻的量级，不是对训练后网络的保证。
+
+### 10.1 前向量级事实
+
+同第 9.1 节：
+
+$$
+\|\mathcal N_l(x_l)\|=\sqrt D,\qquad \|F_l(\mathcal N_l(x_l))\|=\Theta(\sqrt D),\qquad \|x_l\|\approx\sqrt{l+1}\,\sqrt D
+$$
+
+第三条是随机方向的说明性近似。记 $\sigma_l=\|x_l\|/\sqrt D\approx\sqrt{l+1}$。
+
+### 10.2 关键引理：Norm 的反向 = 正交投影 × $1/\sigma$
+
+对 $y=\mathcal N(x)=\hat x\odot\gamma+\beta$、$\hat x=(x-\mu\mathbf 1)/\sigma$，反向传播满足：
+
+$$
+J_{\mathcal N}(x)^{\top}g=\frac{1}{\sigma}\Big(g-\bar g\,\mathbf 1-\hat x\cdot\overline{(g\odot\hat x)}\Big)
+$$
+
+括号内是先去掉均值方向、再去掉 $\hat x$ 方向，即一个正交投影 $P$（$\|P\|_2\le 1$）。于是：
+
+$$
+\|J_{\mathcal N}^{\top}\|_2\le\frac{1}{\sigma_l}=\frac{\sqrt D}{\|x_l\|}\approx\frac{1}{\sqrt{l+1}}
+$$
+
+两个推论：
+
+- Norm 的反向**从不放大**梯度（投影范数 $\le 1$，缩放因子 $1/\sigma_l<1$）；
+- 残差流越"胖"（$\|x_l\|$ 越大），分支能分到的梯度越被压小——这正是第 9.2 节"读入防火墙"在反向的镜像。
+
+### 10.3 流梯度：恒等路径保底，分支项被阻尼
+
+对 $x_{l+1}=x_l+F_l(\mathcal N_l(x_l))$ 反向求导：
+
+$$
+g_l=g_{l+1}+\underbrace{J_{\mathcal N,l}^{\top}J_{F_l}^{\top}\,g_{l+1}}_{=:B_l}
+$$
+
+- **恒等项**：展开 $g_l=g_L+\sum_{k\ge l}B_k$，$g_L$ 原样出现在每一个 $g_l$ 中，损失梯度无损直达最底层，不存在连乘衰减；
+- **分支项**：结合 10.2 与分支 Jacobian 谱范数 $O(1)$：
+
+$$
+\|B_l\|\le\frac{c}{\sqrt{l+1}}\,\|g_{l+1}\|,\qquad c=O(1)
+$$
+
+各分支项方向近似随机时，按 RMS 累加只贡献 $\|g_L\|\cdot O(\sqrt{\textstyle\sum_k c^2/k})=O(\sqrt{\log L})\cdot\|g_L\|$。因此：
+
+$$
+\|g_l\|=\Theta(\|g_L\|)\quad\text{（典型情形，与 } l,\ L \text{ 基本无关）}
+$$
+
+最坏情形的三角不等式上界 $\|g_L\|\prod_l(1+c/\sqrt l)$ 会随 $L$ 增大，但那是很松的上界，不是典型行为。
+
+作为对照，Post-LN 的对应递推是 $g_l=J_{\mathcal N,l}^{\top}(I+J_{F_l})^{\top}g_{l+1}$：**没有恒等旁路**，梯度每层都要穿过 Norm 投影与分支 Jacobian 的乘积，逐层收缩随深度累积，底层梯度衰减、输出层附近参数梯度偏大，首尾失衡随 $L$ 扩大——这是 Post-LN 需要 warmup 的经典解释。[Xiong et al., 2020](https://arxiv.org/abs/2002.04745) 在初始化假设下证明了这两个定性结论（Post-LN 梯度失衡、Pre-LN 梯度良好，且 Pre-LN 各层梯度不随深度消失）。
+
+### 10.4 参数梯度：外积结构的直接收益
+
+分支内线性层参数梯度的通用形态是"$\delta$ 与该层输入的外积"（$\delta$ 为该层输出端的梯度）。
+
+**输出投影**（$y=W_{\text{out}}h$，如注意力 $W_O$、FFN down）：残差加法 $x_{l+1}=x_l+y$ 直接给出
+
+$$
+\frac{\partial \mathcal L}{\partial y}=g_{l+1}
+\quad\Rightarrow\quad
+\frac{\partial \mathcal L}{\partial W_{\text{out}}}=g_{l+1}h^{\top},
+\qquad
+\left\|\frac{\partial \mathcal L}{\partial W_{\text{out}}}\right\|_F=\|g_{l+1}\|\cdot\|h\|=\Theta(\|g_L\|)\cdot\Theta(\sqrt D)
+$$
+
+**输入端投影**（从 $\mathcal N_l(x_l)$ 出发，如 $W_Q,W_K,W_V$、FFN up）：
+
+$$
+\left\|\frac{\partial \mathcal L}{\partial W_{\text{in}}}\right\|_F\approx\|\delta\|\cdot\|\mathcal N_l(x_l)\|=\Theta(\|g_L\|)\cdot\sqrt D
+$$
+
+其中 $\delta$ 由 $g_{l+1}$ 经分支内 Jacobian 回传，初始化时谱范数 $O(1)$，量级不变；$W_Q,W_K$ 还要穿过 softmax 的 Jacobian（初始化时注意力近似均匀，额外收缩），只会更小。
+
+**Norm 增益 $\gamma_l$**：梯度形如 $\sum_{\text{token}}g\odot\hat x$，量级 $O(\|g\|)=O(1)$。
+
+汇总（初始化时刻）：
+
+| 量 | 量级 | 随 $l$ / $L$ |
+|---|---|---|
+| 流梯度 $\|g_l\|$ | $\Theta(\|g_L\|)$ | 基本无关 |
+| 输出投影参数梯度（Frobenius） | $\Theta(\sqrt D)\cdot\Theta(\|g_L\|)$ | 无关 |
+| 输入端投影参数梯度（Frobenius） | $\Theta(\sqrt D)\cdot\Theta(\|g_L\|)$（更小因子） | 无关 |
+| $\gamma_l$ 梯度 | $O(1)$ | 无关 |
+
+逐参数平均（Frobenius 除以参数个数 $D^2$）约为每元素 $\Theta(1/\sqrt D)$。各层梯度均匀，意味着**无需依赖 warmup 调和首尾失衡，也无需按层定制学习率**——这正是 Pre-LN 在极深网络中可训练性优势的梯度侧本源。
+
+### 10.5 计算方法论小结
+
+1. 写出每层前向映射，钉住三个前向量级：$\|\mathcal N_l(x_l)\|=\sqrt D$、$\|F_l\|=\Theta(\sqrt D)$、$\|x_l\|\approx\sqrt{l+1}\sqrt D$；
+2. 写出 Norm 反向引理：投影 $\times\,1/\sigma$，得 $\|J_{\mathcal N}^{\top}\|\le 1/\sigma_l\approx1/\sqrt{l+1}$；
+3. 写流梯度递推 $g_l=g_{l+1}+B_l$：恒等项保底、分支项按 $1/\sqrt l$ 阻尼，得 $\|g_l\|=\Theta(\|g_L\|)$；
+4. 参数梯度写成外积：$\partial\mathcal L/\partial W=\delta\otimes(\text{该层输入})$，输出投影处 $\delta=g_{l+1}$（恒等加法免费给出）；
+5. 乘出量级：$\Theta(\|g_L\|)\cdot\Theta(\sqrt D)$，与 $l$、$L$ 无关。
+
+### 10.6 适用条件与边界
+
+- 以上是**初始化时刻**、标准初始化、$\gamma=\mathbf 1$、$\epsilon\to0$ 下的量级分析（说明性推导）；训练后的网络中流增长转为温和指数、写入方向与流对齐，各层梯度会重新分布。
+- 若使用残差缩放 $\alpha_l=1/\sqrt{2N}$（第 8 节、GPT-2 式初始化），分支参数梯度再整体乘 $\alpha_l$。
+- 深度方向的"梯度均匀"也有代价：深层相对贡献递减与 [Curse of Depth](https://arxiv.org/abs/2502.05795) 现象；其提出的 LayerNorm Scaling 在 Norm 输出上乘 $1/\sqrt D$，同时缩小前向写入与反向分支梯度，重新拉开层间差异。
+- 本节为逐 token 向量分析；跨 batch/序列的聚合只需再求和，不改变量级结论。
+
+**本节参考**
+
+- [On Layer Normalization in the Transformer Architecture（Xiong et al., ICML 2020）](https://arxiv.org/abs/2002.04745)：初始化时 Post-LN 梯度失衡、Pre-LN 梯度良好的均值场理论分析。
+- [The Curse of Depth in Large Language Models（NeurIPS 2025）](https://arxiv.org/abs/2502.05795)：Pre-LN 深层趋恒等的系统分析与 LayerNorm Scaling。
+- [Peri-LN: Revisiting Layer Normalization in the Transformer Architecture（2025）](https://arxiv.org/html/2502.02732v1)：Pre-LN 方差随深度增长与梯度稳定性的对比。
+- [Residual stream norms grow exponentially over the forward pass（LessWrong）](https://www.lesswrong.com/posts/8mizBCm3dyc432nK8/residual-stream-norms-grow-exponentially-over-the-forward)：训练后残差流范数的实测增长（GPT2-XL 约 1.045/层）。
+- [Pre-LN vs Post-LN Gradients（fanpu.io）](https://fanpu.io/artifacts/pre-ln-vs-post-ln-gradients/)：两种布局梯度结构的直观对比。
+
+## 11. 哪一种更好？
 
 | 维度 | 典型 Pre-Norm | 典型 Post-Norm |
 |---|---|---|
@@ -306,7 +485,7 @@ $$
 
 对具体任务，应在合理匹配参数、训练预算和超参数的条件下比较。直接把一个布局换成另一个，沿用所有学习率、初始化和最终 Norm 设置，可能得到失真的结论。
 
-## 10. 与 QKNorm、Gated Attention 的区别
+## 12. 与 QKNorm、Gated Attention 的区别
 
 ### Pre-Norm / Post-Norm
 
@@ -326,7 +505,7 @@ $$
 
 是 FFN 的内部门控结构，可以放入 Pre-Norm 或 Post-Norm 块。详见 [SwiGLU 门控前馈网络详解](./SwiGLU门控前馈网络详解.md)。
 
-## 11. 概念代码
+## 13. 概念代码
 
 ```python
 # 概念伪代码：省略 dropout、位置编码、mask 和残差缩放
@@ -345,7 +524,7 @@ def post_norm_block(x):
 
 实际识别时不要只搜索 `norm` 的调用位置，要检查它与加法、残差分支、最终输出归一化的完整数据流。
 
-## 12. 常见误解
+## 14. 常见误解
 
 1. **“Pre-Norm 是在加残差之前做 Norm。”**这不够精确；经典 Pre-Norm 是对子层输入先做 Norm，随后运行子层，最后才加残差。
 2. **“Pre-Norm 不会有梯度问题。”**它保留较直接的路径，但整体稳定性仍受分支和优化配置影响。
