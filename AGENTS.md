@@ -2,7 +2,8 @@
 
 ## 仓库目录结构
 
-- 本目录为论文资料仓库，同时即 Git 仓库根目录（上级项目根目录不在仓库内）：所有 git 操作（add / commit / push）均以 `papers/` 为仓库根执行。远程仓库为 `github.com:robertforce/alg-papers.git`，主分支 `main`。
+- 本目录为论文资料仓库，同时即 Git 仓库根目录（上级项目根目录不在仓库内）：所有 git 操作（add / commit / push / 分支 / 远程）均以 `papers/` 为仓库根执行。远程仓库为 `github.com:robertforce/alg-papers.git`，主分支 `main`。
+- 任何 git 操作的第一步固定为 `git -C <本仓库根> status --short --branch` 原地验证：先确认仓库归属、当前分支与远程状态，再决定后续动作。不得从会话工作目录推断仓库位置（会话工作目录常在 `papers/` 之外，git 只向上查找 `.git`，看不到本目录）。验证报 `fatal: not a git repository` 时先读本文件本节，不要向外全盘搜索其他仓库。
 - 每篇论文单独一个目录，命名采用“论文简称 + arXiv 编号”，例如 `sona-2608.11015v2/`。
 - 单篇论文目录内固定包含：
   - `README.md`：导读与全部文档的索引表；
